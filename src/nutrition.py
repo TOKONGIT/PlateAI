@@ -1,7 +1,20 @@
+"""
+PlateAI - Nutrition Engine
 
+Retrieves and processes nutritional information from
+the USDA FoodData Central API.
+
+Author: K'Zaiah Hall
+"""
 import requests
+import os
+from dotenv import load_dotenv
 
-url = "https://api.nal.usda.gov/fdc/v1/foods/search"
+load_dotenv()
+
+API_KEY = os.getenv("USDA_API_KEY")
+
+url = "https://api.nal.usda.gov/fdc/v1/foods/search" 
 
 target_nutrients = {
     "Energy",
@@ -10,41 +23,41 @@ target_nutrients = {
     "Total lipid (fat)"
 }
 
-print("Welcome to PlateAI!")
-
-food_name = input("Enter a food: ")
-
-while food_name.lower() != "exit":
-
-    print("Searching USDA database...")
-
+def search_food(food_name):
     params = {
-        "api_key": "DEMO_KEY",
+        "api_key": API_KEY,
         "query": food_name,
         "pageSize": 5
     }
 
     response = requests.get(url, params=params, timeout=15)
-
-    print(response.status_code)
+    print("Status code:", response.status_code)
 
     if response.status_code == 200:
         data = response.json()
-        foods = data["foods"]
+        return data["foods"]
 
-        for food in foods:
-            print(food["description"])
-            print(food["fdcId"])
+    return None
 
-            for nutrient in food["foodNutrients"]:
-                if nutrient["nutrientName"] in target_nutrients:
-                    print(f"{nutrient['nutrientName']}: {nutrient['value']} {nutrient['unitName']}")
 
-            print()
+def extract_nutrients(food):
+    """
+    Extract relevant nutritional values from a food record.
 
-    else:
-        print("Request failed.")
+    Args:
+        food (dict): An individual USDA food record.
 
-    food_name = input("Enter another food or type exit: ")
+    Returns:
+        dict: Nutrient names and their corresponding values.
+    """
 
-print("Thank you for using PlateAI!")
+    nutrients = {}
+
+    for nutrient in food["foodNutrients"]:
+        if nutrient["nutrientName"] in target_nutrients:
+            name = nutrient["nutrientName"]
+            value = nutrient["value"]
+
+            nutrients[name] = value
+
+    return nutrients
