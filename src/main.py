@@ -18,8 +18,8 @@ def main():
 
                 nutrients = extract_nutrients(food)
 
-                for name, value in nutrients.items():
-                    print(f"{name}: {value}")
+                for name, details in nutrients.items():
+                    print(f"{name}: {details['value']} {details['unit']}")
 
                 print()
 

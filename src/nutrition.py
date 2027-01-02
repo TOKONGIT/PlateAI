@@ -29,9 +29,19 @@ def search_food(food_name):
         "query": food_name,
         "pageSize": 5
     }
+    try:
+        response = requests.get(url, params=params, timeout=15)
+        print("Status code:", response.status_code)
+    except requests.exceptions.ConnectionError:
+        print("Connection Error. Please try again later.")
+        return None
+    except requests.exceptions.Timeout:
+        print("Timeout error. Please try again later.")
+        return None
+    except requests.exceptions.RequestException:
+        print("Request failure. Please try again later.")
+        return None
 
-    response = requests.get(url, params=params, timeout=15)
-    print("Status code:", response.status_code)
 
     if response.status_code == 200:
         data = response.json()
@@ -53,11 +63,19 @@ def extract_nutrients(food):
 
     nutrients = {}
 
-    for nutrient in food["foodNutrients"]:
-        if nutrient["nutrientName"] in target_nutrients:
-            name = nutrient["nutrientName"]
-            value = nutrient["value"]
+    for nutrient in food.get("foodNutrients",[]):
+        name = nutrient.get("nutrientName")
+        value = nutrient.get("value")
+        unit = nutrient.get("unitName")
 
-            nutrients[name] = value
+        #skip empty nutrient records
+        if name is None or value is None or unit is None:
+            continue
+
+        if name in target_nutrients:
+            nutrients[name] = {
+                "value" : value,
+                "unit"  : unit
+            }
 
     return nutrients
